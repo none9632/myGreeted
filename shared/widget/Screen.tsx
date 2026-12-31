@@ -111,6 +111,14 @@ export interface ScreenProps extends RailProps {
    * has played.
    */
   leaving?: Accessor<boolean>
+  /**
+   * Not yet: the screen stays as it is before its entrance — the bare window
+   * background, black on the lock screen, and no cursor — until this turns
+   * false, and only then comes in. The lock screen
+   * holds while the machine goes to sleep under it, so that the screen that
+   * just faded out is not lit up again on the way down; it arrives on waking.
+   */
+  hold?: Accessor<boolean>
   children: JSX.Element | JSX.Element[]
 }
 
@@ -139,18 +147,33 @@ export default function Screen(props: ScreenProps) {
   // shared/style/_tokens.scss, which is why none of it starts at opacity 0.
   // Were the screen invisible until .shown, the expensive frame would be the
   // entrance's own first one and no amount of waiting here would help.
+  //
+  // A held screen starts the wait only once it is released. Counting from the
+  // first frame would be wrong twice over: the frames after a wake-up are the
+  // slow ones again, and a screen held for an hour would find its deadline long
+  // gone and enter on the first of them.
   onMount(() => {
-    let first = 0
-    let previous = 0
-    root.add_tick_callback((_widget, clock) => {
-      const now = clock.get_frame_time()
-      if (first === 0) first = now
-      const settled = previous !== 0 && now - previous <= FRAME_SETTLED
-      previous = now
+    const enter = () => {
+      let first = 0
+      let previous = 0
+      root.add_tick_callback((_widget, clock) => {
+        const now = clock.get_frame_time()
+        if (first === 0) first = now
+        const settled = previous !== 0 && now - previous <= FRAME_SETTLED
+        previous = now
 
-      if (!settled && now - first < ENTRANCE_DEADLINE) return GLib.SOURCE_CONTINUE
-      setShown(true)
-      return GLib.SOURCE_REMOVE
+        if (!settled && now - first < ENTRANCE_DEADLINE) return GLib.SOURCE_CONTINUE
+        setShown(true)
+        return GLib.SOURCE_REMOVE
+      })
+    }
+
+    const hold = props.hold
+    if (!hold?.get()) return enter()
+    const release = hold.subscribe(() => {
+      if (hold.get()) return
+      release()
+      enter()
     })
   })
 
@@ -161,10 +184,16 @@ export default function Screen(props: ScreenProps) {
     [shown() ? "shown" : "", props.leaving?.() ? "leaving" : ""].filter(Boolean).join(" "),
   )
 
+  // While held, the pointer is over a black screen with nothing on it to point
+  // at, and the arrow would be the one lit thing left.
+  const noCursor = Gdk.Cursor.new_from_name("none", null)
+  const cursor = props.hold ? props.hold.as((held) => (held ? noCursor : null)) : null
+
   return (
     <overlay
       cssName="screen"
       class={state}
+      cursor={cursor}
       $={(self) => (root = self as Gtk.Overlay)}
     >
       {wallpaper ? (

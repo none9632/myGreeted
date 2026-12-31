@@ -167,8 +167,38 @@ points at it, and `MY_GREETER_DIR` overrides where it looks.
 Nothing calls it yet. Replace `hyprlock` in `~/.config/hypr/hyprland.lua`:
 
 ```lua
-hl.exec_cmd("swayidle -w timeout 600 'my-lock' lock 'my-lock' before-sleep 'my-lock'")
+hl.exec_cmd("swayidle -w timeout 600 'my-lock -f 10' lock 'my-lock' before-sleep 'my-lock'")
 ```
+
+`-f 10` is for the idle timeout only. Instead of dropping the lock on whoever
+is still reading, the screen first dims over ten seconds. Any key or any
+movement of the mouse on the way down brings the light back and nothing is
+locked; swayidle then counts its ten minutes from the start. If nobody moves,
+the session is locked and the machine goes straight to sleep — the lock screen
+stays black underneath and comes in on waking, so the screen that has just gone
+out is not lit up again on the way down.
+
+On the laptop panel it is the backlight that goes down, through logind's
+`SetBrightness`, and the cursor goes down with it: the compositor draws the
+cursor above every surface, so no overlay can dim it. Monitors without a
+backlight get a black veil instead, and on those the cursor stays lit. Neither
+takes any input — the mouse that cancels the fade still scrolls the page, the
+key still reaches the window — and the fade learns that someone is there from
+the compositor, through ext-idle-notify. It is not linear: it follows the cube
+of the light, so the screen looks a little darker every second rather than
+barely changing and then going out. The brightness it started from is put back
+whenever the light returns, and on SIGTERM too.
+
+With `-s never` there is no sleep after the fade either: the lock screen stays
+black until someone comes back to it.
+
+A lock asked for by hand or before sleep has no reason to wait, so those run
+without `-f`. One more thing is on the fade itself: swayidle started it with
+`-w` and is waiting for it to finish, so its `before-sleep` would not run if
+the lid closed mid-fade, and the machine would wake up unlocked. The fade
+therefore holds a logind delay inhibitor and locks the moment a sleep is
+announced, releasing it once the lock is on screen. Running `my-lock` while a
+fade is under way locks at once as well.
 
 A minute after the lock appears the machine suspends itself, the way the lid
 switch does: the lock stays underneath and waking up lands on the password

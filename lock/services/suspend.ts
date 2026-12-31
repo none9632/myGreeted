@@ -82,9 +82,13 @@ export function createIdleSuspend(opts: { live: boolean; delay: number }) {
   }
 
   return {
-    /** The lock is on screen — start counting. */
-    start() {
-      deadline = now() + opts.delay
+    /**
+     * The lock is on screen — start counting. The fade asks for no wait at all:
+     * the screen it leaves behind has already gone dark, which is the whole
+     * point of waiting.
+     */
+    start(delay = opts.delay) {
+      deadline = now() + delay
       schedule()
     },
 

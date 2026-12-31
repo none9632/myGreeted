@@ -5,3 +5,26 @@
 @use "../shared/style/clock";
 @use "../shared/style/users";
 @use "../shared/style/password";
+@use "../shared/style/tokens" as *;
+
+// ── Fade before the lock ──────────────────────────────────────────────────────
+// A flat veil over the session, darkened from lock/widget/Fade.tsx — the fade's
+// length comes from my-lock's -f, so the animation is driven from there rather
+// than by a CSS transition.
+//
+// It goes to black, not to $bg-deep: on a lit panel $bg-deep reads as grey,
+// and a screen that is going away should look like it is going out. The lock
+// screen starts from the same black instead of its usual $bg-deep — that is
+// what shows before its wallpaper arrives — so the cut from one to the other
+// does not show.
+window.Fade {
+  background: none;
+}
+
+fade-veil {
+  background: $black;
+}
+
+window.Lock {
+  background: $black;
+}

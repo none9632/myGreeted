@@ -1,6 +1,6 @@
 import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import { createState } from "gnim"
+import { createState, type Accessor } from "gnim"
 import { timeout } from "ags/time"
 import { authMessage } from "../../shared/services/auth"
 import { createLockAuth } from "../services/auth"
@@ -36,6 +36,8 @@ const wallpaper = currentWallpaper()
 export function LockContent(props: {
   user: User
   onUnlock: () => void
+  /** Stay dark and wait — see `hold` in shared/widget/Screen.tsx. */
+  hold?: Accessor<boolean>
   /**
    * Handed the way out, for the debug window's Escape: there is no password
    * there, but the exit is worth being able to look at.
@@ -82,6 +84,7 @@ export function LockContent(props: {
     <Screen
       wallpaper={wallpaper}
       leaving={leaving}
+      hold={props.hold}
       layout={keyboard.layout}
       onLayoutClicked={keyboard.next}
       onPoweroff={power.poweroff}
@@ -100,7 +103,7 @@ export function LockContent(props: {
 }
 
 /** The debug window: a plain layer-shell surface over the session; Escape leaves. */
-export default function LockWindow(gdkmonitor: Gdk.Monitor, user: User) {
+export default function LockWindow(gdkmonitor: Gdk.Monitor, user: User, hold?: Accessor<boolean>) {
   let leave: () => void
 
   return (
@@ -133,7 +136,12 @@ export default function LockWindow(gdkmonitor: Gdk.Monitor, user: User) {
           return false
         }}
       />
-      <LockContent user={user} onUnlock={() => app.quit()} $leave={(fn) => (leave = fn)} />
+      <LockContent
+        user={user}
+        hold={hold}
+        onUnlock={() => app.quit()}
+        $leave={(fn) => (leave = fn)}
+      />
     </window>
   )
 }

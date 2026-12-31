@@ -41,4 +41,22 @@ function suspendDelay(raw: string | null) {
   return seconds
 }
 
+/**
+ * Seconds the screen takes to fade out before it locks; 0 locks at once. my-lock's
+ * -f flag puts it here. Only the idle timeout should ask for a fade — a lock
+ * asked for by hand, or before sleep, is wanted now.
+ */
+export const LOCK_FADE = fadeSeconds(GLib.getenv("MY_LOCK_FADE"))
+
+function fadeSeconds(raw: string | null) {
+  if (raw === null) return 0
+
+  const seconds = Number(raw)
+  if (!Number.isInteger(seconds) || seconds < 0) {
+    console.error(`MY_LOCK_FADE: expected whole seconds, got "${raw}" — locking without a fade`)
+    return 0
+  }
+  return seconds
+}
+
 export const USER = GLib.get_user_name()

@@ -3,19 +3,28 @@
 #
 # The locker is a separate process rather than part of the shell: if the shell
 # restarts or crashes, the lock has to stay on screen. Running it twice is
-# harmless — AGS sees the instance already running and exits.
+# harmless — AGS hands the second one over to the instance already running and
+# it exits; during a fade (-f) that also locks the screen at once.
 
 usage() {
   cat <<'EOF'
-usage: my-lock [-s SECONDS|never]
+usage: my-lock [-f SECONDS] [-s SECONDS|never]
+
+  -f, --fade SECONDS
+        Dim the screen over SECONDS, then lock and suspend at once; the lock
+        screen appears on waking. A key or a movement of the mouse on the way
+        down cancels it all. Meant for the idle timeout; without it the screen
+        locks at once. Running my-lock again during the fade locks
+        immediately.
 
   -s, --suspend-after SECONDS
         How long the lock screen stays up before the machine is suspended.
-        Default 60. 0 suspends as soon as the lock is up, `never` leaves
-        the machine awake behind it. A key press always holds the sleep off a
-        while longer, so it cannot happen mid-password, and a machine that
-        has just woken up gets the same breathing room before it can sleep
-        again.
+        Default 60. After a fade the first sleep comes at once regardless;
+        this is the wait after each wake-up. 0 suspends as soon as the lock
+        is up, `never` leaves the machine awake behind it. A key press
+        always holds the sleep off a while longer, so it cannot happen
+        mid-password, and a machine that has just woken up gets the same
+        breathing room before it can sleep again.
 EOF
 }
 
@@ -23,12 +32,18 @@ EOF
 # why. This only checks the value and passes it on, because a typo is worth a
 # word here and now rather than a machine that quietly never sleeps.
 delay="${MY_LOCK_SUSPEND_DELAY:-}"
+fade="${MY_LOCK_FADE:-}"
 
 while (( $# )); do
   case $1 in
     -s | --suspend-after)
       delay="${2-}"
       [[ -n "$delay" ]] || { echo "my-lock: $1 needs a value" >&2; exit 2; }
+      shift 2
+      ;;
+    -f | --fade)
+      fade="${2-}"
+      [[ -n "$fade" ]] || { echo "my-lock: $1 needs a value" >&2; exit 2; }
       shift 2
       ;;
     -h | --help) usage; exit 0 ;;
@@ -42,6 +57,14 @@ if [[ -n "$delay" ]]; then
     exit 2
   fi
   export MY_LOCK_SUSPEND_DELAY="$delay"
+fi
+
+if [[ -n "$fade" ]]; then
+  if [[ ! "$fade" =~ ^[0-9]+$ ]]; then
+    echo "my-lock: --fade wants whole seconds, not '$fade'" >&2
+    exit 2
+  fi
+  export MY_LOCK_FADE="$fade"
 fi
 
 # Render at more than 8 bits per channel where the hardware allows it, so the
