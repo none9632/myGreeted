@@ -14,6 +14,14 @@ export interface RailProps {
   onReboot?: () => void
 }
 
+// None of the rail takes keyboard focus. Its buttons are for the mouse; the
+// keyboard belongs to the password field. A focusable power button is one Enter
+// away from switching the machine off, and the way there need not be Tab: a
+// window with nothing focused hands the focus to the first widget that will
+// take it, and in the rail that is power off. That happened once already —
+// the lock screen came up without its field focused, the password went
+// nowhere, and the Enter after it shut the machine down.
+
 function RailButton(props: {
   glyph: string
   /** Extra style class, for tuning one glyph in _rail.scss. */
@@ -26,6 +34,7 @@ function RailButton(props: {
       cssName="rail-button"
       class={[props.danger ? "danger" : "", props.class ?? ""].filter(Boolean).join(" ")}
       halign={Gtk.Align.CENTER}
+      focusable={false}
       layoutManager={inkCentre()}
       onClicked={() => props.onClicked?.()}
     >
@@ -46,6 +55,7 @@ export default function Rail(props: RailProps) {
         <button
           cssName="rail-chip"
           halign={Gtk.Align.CENTER}
+          focusable={false}
           onClicked={() => props.onLayoutClicked?.()}
         >
           <label label={props.layout} />
