@@ -10,6 +10,7 @@ import style from "./style.scss"
 import { LOCK_DEV, LOCK_FADE, LOCK_SUSPEND_DELAY } from "../shared/services/env"
 import { createIdleSuspend } from "./services/suspend"
 import { holdOffSleep, onResume } from "./services/sleep"
+import { ready } from "./services/ready"
 import { activitySupported, onActivity } from "./services/activity"
 import { createBacklight, type Backlight } from "./services/backlight"
 import { startFade } from "./widget/Fade"
@@ -97,6 +98,7 @@ app.start({
 
       const onLocked = () => {
         how.onLocked()
+        ready()
         if (how.dark) waitInTheDark()
       }
 
@@ -182,7 +184,10 @@ app.start({
       lock({ dark: false, suspend: false, onLocked: locked })
     }
 
-    if (!fade) lockNow()
+    // From here on the fade answers for the session, sleep included, so whoever
+    // is waiting for my-lock need not wait for the end of it.
+    if (fade) ready()
+    else lockNow()
   },
 })
 

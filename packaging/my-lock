@@ -5,6 +5,10 @@
 # restarts or crashes, the lock has to stay on screen. Running it twice is
 # harmless — AGS hands the second one over to the instance already running and
 # it exits; during a fade (-f) that also locks the screen at once.
+#
+# Returns once the screen is locked, or once the fade is under way, and leaves
+# the locker running. It must not last until the password is typed: see
+# lock/services/ready.ts.
 
 usage() {
   cat <<'EOF'
@@ -72,4 +76,12 @@ fi
 # the full reasoning, in packaging/hypr/greeter.lua.
 export GDK_DEBUG="${GDK_DEBUG:-high-depth}"
 
-exec ags run "${MY_GREETER_DIR:-$HOME/Projects/myGreeter}/lock/app.ts"
+app="${MY_GREETER_DIR:-$HOME/Projects/myGreeter}/lock/app.ts"
+
+# The locker sends USR1 when it is up. If it exits without that — it could not
+# lock, or it handed over to one already running — wait returns its status.
+# setsid, so that closing the terminal it was started from does not take the
+# lock screen down with it.
+trap 'exit 0' USR1
+MY_LOCK_LAUNCHER_PID=$$ setsid ags run "$app" &
+wait $!

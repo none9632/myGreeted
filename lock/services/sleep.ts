@@ -3,11 +3,11 @@ import GLib from "gi://GLib"
 
 // ── No sleep before the lock ──────────────────────────────────────────────────
 // While the screen is fading out the session is not locked yet, and the lid can
-// still close. Normally that is swayidle's business — `before-sleep my-lock` —
-// but swayidle started this very process with -w and is sitting in waitpid()
-// until it exits, so its before-sleep never runs. Left alone, the machine would
-// go to sleep half-dimmed and wake up unlocked: one nudge of the mouse cancels
-// the fade, and the session is open.
+// still close. swayidle's `before-sleep my-lock` would answer that too, but by
+// starting a whole new process only to have it knock on this one, and only if
+// it was configured at all. Miss it, and the machine goes to sleep half-dimmed
+// and wakes up unlocked: one nudge of the mouse cancels the fade, and the
+// session is open.
 //
 // So for the length of the fade this process looks after sleep itself. It takes
 // a delay inhibitor, which makes logind announce the sleep and then wait for it

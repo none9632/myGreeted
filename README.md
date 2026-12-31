@@ -193,12 +193,17 @@ With `-s never` there is no sleep after the fade either: the lock screen stays
 black until someone comes back to it.
 
 A lock asked for by hand or before sleep has no reason to wait, so those run
-without `-f`. One more thing is on the fade itself: swayidle started it with
-`-w` and is waiting for it to finish, so its `before-sleep` would not run if
-the lid closed mid-fade, and the machine would wake up unlocked. The fade
-therefore holds a logind delay inhibitor and locks the moment a sleep is
-announced, releasing it once the lock is on screen. Running `my-lock` while a
-fade is under way locks at once as well.
+without `-f`. The lid may still close mid-fade, with the session not locked yet,
+so the fade holds a logind delay inhibitor of its own and locks the moment a
+sleep is announced, releasing it once the lock is on screen. Running `my-lock`
+while a fade is under way locks at once as well.
+
+`my-lock` returns as soon as the screen is locked — with `-f`, as soon as the
+fade has started — and the locker goes on in the background. That is what makes
+`-w` right for swayidle: the machine sleeps only once the lock is up. If the
+command lasted until the password was typed, swayidle would be stuck waiting for
+it, would only get to the announced sleep after the unlock, and would answer it
+with a second lock screen.
 
 A minute after the lock appears the machine suspends itself, the way the lid
 switch does: the lock stays underneath and waking up lands on the password

@@ -375,7 +375,7 @@ else
     cp "$PROJECT/packaging/my-lock" "$launcher"
   else
     awk -v dir="$PROJECT" '
-      /^exec ags run/ && !written {
+      /^app=/ && !written {
         print "# Where this working copy lives. Written by install.sh."
         printf ": \"${MY_GREETER_DIR:=%s}\"\n", dir
         print ""
@@ -453,7 +453,7 @@ if [[ "$lock_ok" == yes ]]; then
   title "The lock screen is in place. Nothing calls it yet — that is one line in"
   title "your own Hyprland config, wherever the locker is started:"
   echo
-  quote "hl.exec_cmd(\"swayidle -w timeout 600 'my-lock' lock 'my-lock' before-sleep 'my-lock'\")"
+  quote "hl.exec_cmd(\"swayidle -w timeout 600 'my-lock -f 10' lock 'my-lock' before-sleep 'my-lock'\")"
   echo
   title "A minute after the lock appears it suspends the machine; the lid, the"
   title "built-in keyboard and the touchpad wake it again. Pass -s to change that"
